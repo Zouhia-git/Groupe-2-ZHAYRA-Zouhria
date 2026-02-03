@@ -1,0 +1,70 @@
+version: '3.9'
+
+services:
+  redis-7000:
+    image: redis:7
+    command: redis-server --port 7000 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+    ports:
+      - "7000:7000"
+    networks:
+      - redis-cluster-net
+
+  redis-7001:
+    image: redis:7
+    command: redis-server --port 7001 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+    ports:
+      - "7001:7001"
+    networks:
+      - redis-cluster-net
+
+  redis-7002:
+    image: redis:7
+    command: redis-server --port 7002 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+    ports:
+      - "7002:7002"
+    networks:
+      - redis-cluster-net
+
+  redis-7003:
+    image: redis:7
+    command: redis-server --port 7003 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+    ports:
+      - "7003:7003"
+    networks:
+      - redis-cluster-net
+
+  redis-7004:
+    image: redis:7
+    command: redis-server --port 7004 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+    ports:
+      - "7004:7004"
+    networks:
+      - redis-cluster-net
+
+  redis-7005:
+    image: redis:7
+    command: redis-server --port 7005 --cluster-enabled yes --cluster-config-file nodes.conf --cluster-node-timeout 5000 --appendonly yes
+    ports:
+      - "7005:7005"
+    networks:
+      - redis-cluster-net
+
+  python-app:
+    image: python:3.12
+    volumes:
+      - ./app.py:/app/app.py
+      - ./requirements.txt:/app/requirements.txt
+    working_dir: /app
+    command: bash -c "pip install -r requirements.txt && python app.py"
+    networks:
+      - redis-cluster-net
+    depends_on:
+      - redis-7000
+      - redis-7001
+      - redis-7002
+      - redis-7003
+      - redis-7004
+      - redis-7005
+
+networks:
+  redis-cluster-net:

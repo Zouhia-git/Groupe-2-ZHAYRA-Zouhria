@@ -1,0 +1,122 @@
+version: "3.9"
+
+services:
+  # Redis Master
+  redis-master:
+    image: redis:7
+    container_name: redis-master
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"  # expose le master sur localhost pour test
+    networks:
+      redis-net:
+        ipv4_address: 172.25.0.10
+
+  # Redis Replicas
+  redis-replica1:
+    image: redis:7
+    container_name: redis-replica1
+    command: redis-server --replicaof redis-master 6379
+    depends_on:
+      - redis-master
+    networks:
+      - redis-net
+
+  redis-replica2:
+    image: redis:7
+    container_name: redis-replica2
+    command: redis-server --replicaof redis-master 6379
+    depends_on:
+      - redis-master
+    networks:
+      - redis-net
+
+  # Sentinel 1
+  sentinel1:
+    image: redis:7
+    container_name: sentinel1
+    command: redis-sentinel /etc/redis/sentinel1.conf
+    volumes:
+      - ./sentinel1.conf:/etc/redis/sentinel1.conf
+    depends_on:
+      - redis-master
+    restart: always
+    ports:
+      - "26379:26379"
+    networks:
+      - redis-net
+
+  # Sentinel 2
+  sentinel2:
+    image: redis:7
+    container_name: sentinel2
+    command: redis-sentinel /etc/redis/sentinel2.conf
+    volumes:
+      - ./sentinel2.conf:/etc/redis/sentinel2.conf
+    depends_on:
+      - redis-master
+    restart: always
+    ports:
+      - "26380:26379"
+    networks:
+      - redis-net
+
+  # Sentinel 3
+  sentinel3:
+    image: redis:7
+    container_name: sentinel3
+    command: redis-sentinel /etc/redis/sentinel3.conf
+    volumes:
+      - ./sentinel3.conf:/etc/redis/sentinel3.conf
+    depends_on:
+      - redis-master
+    restart: always
+    ports:
+      - "26381:26379"
+    networks:
+      - redis-net
+
+  # Conteneur Python pour ton script
+  python-app:
+    build: .
+    image: python:3.11-bullseye
+    container_name: python-app
+    command: python publisher_sentinel.py   # Lance le publisher
+    volumes:
+      - .:/app  # monte tout le dossier local dans /app
+    working_dir: /app
+    networks:
+      - redis-net
+    depends_on:
+      - redis-master
+      - sentinel1
+      - sentinel2
+      - sentinel3
+  # Conteneur Python pour ton script
+  python-subscriber:
+    build: .
+    image: python:3.11-bullseye
+    container_name: python-subscriber
+    command: python subscriber_sentinel.py  # Lance le subscribe
+    volumes:
+    - .:/app
+    working_dir: /app
+    environment:
+    - COMPETITIONS=Ligue des Champions,Europa League
+    networks:
+    - redis-net
+    depends_on:
+    - redis-master
+    - sentinel1
+    - sentinel2
+    - sentinel3
+
+# Réseau Docker dédié
+networks:
+  redis-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+
+        
